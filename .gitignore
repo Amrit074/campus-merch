@@ -1,0 +1,7 @@
+target/
+data/
+.env
+*.log
+node_modules/
+.idea/
+src/main/resources/static/

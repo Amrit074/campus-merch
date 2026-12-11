@@ -1,0 +1,16 @@
+CREATE TABLE cm_college (id VARCHAR(40) PRIMARY KEY, name VARCHAR(120) NOT NULL, aishe VARCHAR(30), verified NUMBER(1) DEFAULT 0 NOT NULL);
+CREATE TABLE cm_user (id VARCHAR(40) PRIMARY KEY, email VARCHAR(160) UNIQUE NOT NULL, name VARCHAR(100) NOT NULL, pass VARCHAR(100) NOT NULL, college_id VARCHAR(40) NOT NULL REFERENCES cm_college(id), role VARCHAR(25) NOT NULL, active NUMBER(1) DEFAULT 0 NOT NULL);
+CREATE TABLE cm_event (id VARCHAR(40) PRIMARY KEY, college_id VARCHAR(40) NOT NULL REFERENCES cm_college(id), title VARCHAR(120) NOT NULL, coordinator VARCHAR(40) NOT NULL REFERENCES cm_user(id));
+CREATE TABLE cm_proposal (id VARCHAR(40) PRIMARY KEY, event_id VARCHAR(40) NOT NULL REFERENCES cm_event(id), author VARCHAR(40) NOT NULL REFERENCES cm_user(id), title VARCHAR(100) NOT NULL, details VARCHAR(1000) NOT NULL, kind VARCHAR(15) NOT NULL, document_data BLOB, status VARCHAR(20) NOT NULL, reviewer VARCHAR(40) REFERENCES cm_user(id), review_note VARCHAR(300));
+CREATE INDEX cm_proposal_inbox ON cm_proposal(event_id,status);
+CREATE TABLE cm_collection (id VARCHAR(40) PRIMARY KEY, proposal_id VARCHAR(40) NOT NULL UNIQUE REFERENCES cm_proposal(id), seller VARCHAR(40) NOT NULL REFERENCES cm_user(id), published NUMBER(1) DEFAULT 0 NOT NULL, profile_id VARCHAR(40));
+CREATE TABLE cm_offer (id VARCHAR(40) PRIMARY KEY, collection_id VARCHAR(40) NOT NULL REFERENCES cm_collection(id), title VARCHAR(100) NOT NULL, description VARCHAR(250) NOT NULL, art VARCHAR(15) NOT NULL, price NUMBER(12) NOT NULL CHECK (price > 0), shirt_qty NUMBER(1) NOT NULL, hoodie_qty NUMBER(1) NOT NULL);
+CREATE UNIQUE INDEX cm_offer_type ON cm_offer(collection_id,art);
+CREATE TABLE cm_stock (collection_id VARCHAR(40) REFERENCES cm_collection(id), garment VARCHAR(10), size_code VARCHAR(4), available NUMBER(9) NOT NULL CHECK (available >= 0), PRIMARY KEY(collection_id,garment,size_code));
+CREATE TABLE cm_profile (id VARCHAR(40) PRIMARY KEY, collection_id VARCHAR(40) NOT NULL REFERENCES cm_collection(id), method VARCHAR(20) NOT NULL, payee VARCHAR(100) NOT NULL, destination VARCHAR(140) NOT NULL, qr_data BLOB, status VARCHAR(20) NOT NULL, reviewer VARCHAR(40) REFERENCES cm_user(id));
+ALTER TABLE cm_collection ADD FOREIGN KEY (profile_id) REFERENCES cm_profile(id);
+CREATE TABLE cm_orders (id VARCHAR(40) PRIMARY KEY, collection_id VARCHAR(40) NOT NULL REFERENCES cm_collection(id), buyer VARCHAR(40) NOT NULL REFERENCES cm_user(id), offer_id VARCHAR(40) NOT NULL REFERENCES cm_offer(id), title VARCHAR(100) NOT NULL, amount NUMBER(12) NOT NULL CHECK (amount > 0), profile_id VARCHAR(40) REFERENCES cm_profile(id), status VARCHAR(25) NOT NULL, gateway_id VARCHAR(100) UNIQUE, payment_id VARCHAR(100) UNIQUE, transfer_ref VARCHAR(100) UNIQUE, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL, pay_by TIMESTAMP);
+CREATE INDEX cm_buyer_orders ON cm_orders(buyer,created_at);
+CREATE INDEX cm_seller_orders ON cm_orders(collection_id,status,created_at);
+CREATE TABLE cm_garment (order_id VARCHAR(40) REFERENCES cm_orders(id), garment VARCHAR(10), size_code VARCHAR(4) NOT NULL, print_name VARCHAR(30), PRIMARY KEY(order_id,garment));
+CREATE TABLE cm_event_log (id VARCHAR(100) PRIMARY KEY, order_id VARCHAR(40) NOT NULL REFERENCES cm_orders(id), created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL);
